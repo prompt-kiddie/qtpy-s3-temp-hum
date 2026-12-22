@@ -1,0 +1,34 @@
+WIFI_SSID = "your-ssid"
+WIFI_PASSWORD = "your-wifi-password"
+
+# Adafruit IO -- get your key at https://io.adafruit.com (gold "My Key" button)
+ADAFRUIT_IO_USERNAME = "your-aio-username"
+ADAFRUIT_IO_KEY = "your-aio-key"
+
+# Top-level keys only: anything after a [section] header is ignored.
+# Location: drives outdoor weather/AQI and the clock's timezone.
+LATITUDE = 0.0
+LONGITUDE = 0.0
+NTP_SERVER = "pool.ntp.org"
+
+# MQTT. Leave MQTT_BROKER empty to turn publishing off.
+MQTT_BROKER = "192.168.1.10"
+MQTT_PORT = 1883
+MQTT_USERNAME = ""             # empty = no auth
+MQTT_PASSWORD = ""
+MQTT_CLIENT_ID = "QtPy_S3_conditions"
+MQTT_TOPIC_PREFIX = "iot_devices/outdoor_conditions"
+MQTT_INTERVAL = 900            # seconds between readings (deep sleep in between)
+MQTT_RETAIN = true             # broker keeps the last value for new subscribers
+# The board reconnects on every wake (deep sleep), so the keep-alive only
+# has to cover a single wake.
+MQTT_KEEP_ALIVE = 600
+
+# Seconds between NTP clock resyncs (the first sync is at startup).
+NTP_SYNC_INTERVAL = 21600
+
+# Battery. Set BATTERY_MAH to the new cell's capacity when you swap it.
+BATTERY_MAH = 2700
+# Current draw used for the remaining-readings/days estimate.
+AWAKE_MA = 100.0               # average while awake with Wi-Fi on
+SLEEP_MA = 0.1                 # deep sleep (board + regulator + fuel gauge)

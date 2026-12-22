@@ -1,0 +1,11 @@
+# Secrets: Wi-Fi password, Adafruit IO key, location
+settings.toml
+settings.toml.bak
+__pycache__/
+*.pyc
+# board filesystem junk
+.fseventsd/
+.Trashes
+._*
+.metadata_never_index
+System Volume Information/
