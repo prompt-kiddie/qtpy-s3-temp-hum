@@ -9,3 +9,7 @@ __pycache__/
 ._*
 .metadata_never_index
 System Volume Information/
+# Claude Code notes: local only
+CLAUDE.md
+CLAUDE.local.md
+.claude/

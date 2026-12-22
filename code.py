@@ -1,4 +1,7 @@
-"""QT Py ESP32-S3 outdoor conditions -> MQTT, with deep sleep between readings.
+"""Temperature/humidity/battery -> MQTT, with deep sleep between readings.
+
+For Adafruit boards with native Wi-Fi and a STEMMA QT port (written on a
+QT Py ESP32-S3). See README.md.
 
 Each wake: read the SHT41 (temperature/humidity) and MAX17048 (battery),
 join Wi-Fi, publish to MQTT, then deep-sleep for MQTT_INTERVAL seconds.
@@ -165,7 +168,7 @@ def publish_discovery():
         "identifiers": [node + "_" + microcontroller.cpu.uid.hex()],
         "name": get_setting("HA_DEVICE_NAME", "Outdoor Conditions"),
         "manufacturer": "Adafruit",
-        "model": "QT Py ESP32-S3 + SHT41 + MAX17048",
+        "model": board.board_id,
         "sw_version": "CircuitPython " + os.uname().release,
     }
     ok = 0

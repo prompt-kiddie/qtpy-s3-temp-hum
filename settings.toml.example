@@ -1,40 +1,39 @@
-WIFI_SSID = "your-ssid"
-WIFI_PASSWORD = "your-wifi-password"
+# settings.toml template: copy to the CIRCUITPY drive as settings.toml and
+# fill in the values marked CHANGE ME. Top-level keys only: anything after a
+# [section] header is ignored.
 
-# Adafruit IO -- get your key at https://io.adafruit.com (gold "My Key" button)
-ADAFRUIT_IO_USERNAME = "your-aio-username"
-ADAFRUIT_IO_KEY = "your-aio-key"
+# ---------------------------------------------------------------- Wi-Fi
+# Deliberately not CIRCUITPY_WIFI_SSID / CIRCUITPY_WIFI_PASSWORD, so the
+# board only turns Wi-Fi on when code.py needs it (saves battery).
+WIFI_SSID = "your-ssid"                  # CHANGE ME (2.4 GHz network)
+WIFI_PASSWORD = "your-wifi-password"     # CHANGE ME
 
-# Top-level keys only: anything after a [section] header is ignored.
-# Location: drives outdoor weather/AQI and the clock's timezone.
-LATITUDE = 0.0
-LONGITUDE = 0.0
-NTP_SERVER = "pool.ntp.org"
-
-# MQTT. Leave MQTT_BROKER empty to turn publishing off.
-MQTT_BROKER = "192.168.1.10"
-MQTT_PORT = 1883
-MQTT_USERNAME = ""             # empty = no auth
+# ----------------------------------------------------------------- MQTT
+# Leave MQTT_BROKER empty to turn publishing off.
+MQTT_BROKER = "192.168.1.10"             # CHANGE ME: broker IP or hostname
+MQTT_PORT = 1883                         # plain TCP; TLS is not supported
+MQTT_USERNAME = ""                       # empty = no auth
 MQTT_PASSWORD = ""
-MQTT_CLIENT_ID = "QtPy_S3_conditions"
-MQTT_TOPIC_PREFIX = "iot_devices/outdoor_conditions"
-MQTT_INTERVAL = 900            # seconds between readings (deep sleep in between)
-MQTT_RETAIN = true             # broker keeps the last value for new subscribers
-# The board reconnects on every wake (deep sleep), so the keep-alive only
-# has to cover a single wake.
+# Must be unique per board: the broker drops a client when another connects
+# with the same ID, and Home Assistant uses it to name the device's entities.
+MQTT_CLIENT_ID = "outdoor_sensor_1"      # CHANGE ME if you have more than one
+MQTT_TOPIC_PREFIX = "sensors/outdoor_conditions"
+MQTT_INTERVAL = 900                      # seconds between readings (deep sleep in between)
+MQTT_RETAIN = true                       # broker keeps the last value for new subscribers
+# The board reconnects on every wake, so this only has to cover one wake.
 MQTT_KEEP_ALIVE = 600
 
-# Seconds between NTP clock resyncs (the first sync is at startup).
-NTP_SYNC_INTERVAL = 21600
-
-# Battery. Set BATTERY_MAH to the new cell's capacity when you swap it.
+# --------------------------------------------------------------- Battery
+# Capacity of the LiPo cell in mAh. Update it when you swap the battery.
 BATTERY_MAH = 2700
-# Current draw used for the remaining-readings/days estimate.
-AWAKE_MA = 100.0               # average while awake with Wi-Fi on
-SLEEP_MA = 0.1                 # deep sleep (board + regulator + fuel gauge)
+# Current draw used for the remaining-readings/days estimate. Tune these if
+# the estimate doesn't match what you see on battery.
+AWAKE_MA = 100.0                         # average while awake with Wi-Fi on
+SLEEP_MA = 0.1                           # deep sleep (board + regulator + fuel gauge)
 
-# Home Assistant MQTT discovery: the device and its sensors appear in HA
-# by themselves (Settings > Devices & services > MQTT).
+# --------------------------------------------------------- Home Assistant
+# MQTT discovery: the device and its sensors appear in Home Assistant by
+# themselves (Settings > Devices & services > MQTT).
 HA_DISCOVERY = true
-HA_DISCOVERY_PREFIX = "homeassistant"
+HA_DISCOVERY_PREFIX = "homeassistant"    # HA's default
 HA_DEVICE_NAME = "Outdoor Conditions"
