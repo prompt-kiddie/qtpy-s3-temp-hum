@@ -32,3 +32,9 @@ BATTERY_MAH = 2700
 # Current draw used for the remaining-readings/days estimate.
 AWAKE_MA = 100.0               # average while awake with Wi-Fi on
 SLEEP_MA = 0.1                 # deep sleep (board + regulator + fuel gauge)
+
+# Home Assistant MQTT discovery: the device and its sensors appear in HA
+# by themselves (Settings > Devices & services > MQTT).
+HA_DISCOVERY = true
+HA_DISCOVERY_PREFIX = "homeassistant"
+HA_DEVICE_NAME = "Outdoor Conditions"

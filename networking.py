@@ -183,11 +183,19 @@ def mqtt_publish(topic_suffix, value, retain=None):
     fails, reconnects and tries once more. Never raises: returns True on
     success, False otherwise.
     """
-    global _mqtt
     if retain is None:
         retain = get_setting("MQTT_RETAIN", False)
     prefix = get_setting("MQTT_TOPIC_PREFIX", "circuitpython").rstrip("/")
-    topic = prefix + "/" + topic_suffix
+    return mqtt_publish_topic(prefix + "/" + topic_suffix, value, retain)
+
+
+def mqtt_publish_topic(topic, value, retain=False):
+    """Publish str(value) to the full topic given (no MQTT_TOPIC_PREFIX).
+
+    Same retry behaviour as mqtt_publish. Never raises: returns True on
+    success, False otherwise.
+    """
+    global _mqtt
     for attempt in (1, 2):
         if mqtt_connect() is None:
             return False

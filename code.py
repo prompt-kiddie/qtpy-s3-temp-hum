@@ -8,12 +8,16 @@ Topics (under MQTT_TOPIC_PREFIX):
   temperature_f, temperature_c, humidity
   battery/percent, battery/voltage, battery/charge_rate (%/h, from the gauge)
   battery/remaining_mah, battery/readings_remaining, battery/days_remaining
+plus Home Assistant MQTT discovery configs (see publish_discovery).
 
 settings.toml keys used here (besides the Wi-Fi/MQTT ones in networking.py):
   MQTT_INTERVAL  seconds from one reading to the next (default 900)
   BATTERY_MAH    battery capacity; update it when you swap the cell
   AWAKE_MA       average current while awake with Wi-Fi on (default 100)
   SLEEP_MA       average current in deep sleep (default 0.1)
+  HA_DISCOVERY   send Home Assistant discovery configs (default true)
+  HA_DISCOVERY_PREFIX  HA's discovery prefix (default "homeassistant")
+  HA_DEVICE_NAME device name shown in HA (default "Outdoor Conditions")
 
 Libraries in /lib: adafruit_sht4x, adafruit_max1704x, adafruit_register,
 adafruit_bus_device, adafruit_minimqtt, adafruit_connection_manager,
@@ -46,7 +50,7 @@ MAX1704X_ADDR = 0x36
 # alarm.sleep_memory survives deep sleep but not power loss or reset.
 # Layout: magic (B), average awake seconds (f), wake count (I).
 _MEM_FMT = "<BfI"
-_MAGIC = 0xA7
+_MAGIC = 0xA8  # change it to reset the state (and re-send HA discovery)
 
 
 def load_state():
@@ -123,6 +127,74 @@ def battery_estimate(percent, awake_s):
     return remaining_mah, readings, days
 
 
+# ------------------------------------------------ Home Assistant discovery
+# One retained config message per sensor on
+# <HA_DISCOVERY_PREFIX>/sensor/<node>/<object>/config. HA builds the device
+# from these. Because they're retained, they only need to be re-sent now and
+# then: on the first wake after power-up/reset and once a day after that, in
+# case the broker lost them.
+#
+# (state topic suffix, name, unit, device_class, diagnostic, enabled, expires)
+HA_SENSORS = (
+    ("temperature_f", "Temperature", "°F", "temperature", False, True, True),
+    ("temperature_c", "Temperature (C)", "°C", "temperature", False, False, True),
+    ("humidity", "Humidity", "%", "humidity", False, True, True),
+    ("battery/percent", "Battery", "%", "battery", True, True, False),
+    ("battery/voltage", "Battery voltage", "V", "voltage", True, True, False),
+    ("battery/charge_rate", "Battery charge rate", "%/h", None, True, True, False),
+    ("battery/remaining_mah", "Battery remaining", "mAh", None, True, True, False),
+    ("battery/readings_remaining", "Readings remaining", None, None, True, True, False),
+    ("battery/days_remaining", "Days remaining", "d", "duration", False, True, False),
+)
+DISCOVERY_EVERY = max(86400 // INTERVAL, 1)  # wakes between re-sends (~daily)
+
+
+def publish_discovery():
+    """Send the HA discovery configs. Returns how many were published."""
+    import json
+    import os
+
+    import microcontroller
+
+    disc_prefix = get_setting("HA_DISCOVERY_PREFIX", "homeassistant").rstrip("/")
+    state_prefix = get_setting("MQTT_TOPIC_PREFIX", "circuitpython").rstrip("/")
+    allowed = "abcdefghijklmnopqrstuvwxyz0123456789_-"  # no str.isalnum here
+    node = "".join(c if c in allowed else "_"
+                   for c in get_setting("MQTT_CLIENT_ID", "circuitpython").lower())
+    device = {
+        "identifiers": [node + "_" + microcontroller.cpu.uid.hex()],
+        "name": get_setting("HA_DEVICE_NAME", "Outdoor Conditions"),
+        "manufacturer": "Adafruit",
+        "model": "QT Py ESP32-S3 + SHT41 + MAX17048",
+        "sw_version": "CircuitPython " + os.uname().release,
+    }
+    ok = 0
+    for suffix, name, unit, dev_class, diag, enabled, expires in HA_SENSORS:
+        obj = suffix.replace("/", "_")
+        cfg = {
+            "name": name,
+            "unique_id": node + "_" + obj,
+            "object_id": node + "_" + obj,
+            "state_topic": state_prefix + "/" + suffix,
+            "state_class": "measurement",
+            "device": device,
+        }
+        if unit:
+            cfg["unit_of_measurement"] = unit
+        if dev_class:
+            cfg["device_class"] = dev_class
+        if diag:
+            cfg["entity_category"] = "diagnostic"
+        if not enabled:
+            cfg["enabled_by_default"] = False
+        if expires:  # unavailable after 3 missed readings
+            cfg["expire_after"] = INTERVAL * 3 + 60
+        topic = "%s/sensor/%s/%s/config" % (disc_prefix, node, obj)
+        ok += networking.mqtt_publish_topic(topic, json.dumps(cfg), retain=True)
+    print("HA discovery: published %d/%d configs" % (ok, len(HA_SENSORS)))
+    return ok
+
+
 # --------------------------------------------------------------------- main
 def run():
     avg_awake, count = load_state()
@@ -165,6 +237,11 @@ def run():
     if readings:
         try:
             networking.connect()
+            if get_setting("HA_DISCOVERY", True) and count % DISCOVERY_EVERY == 0:
+                try:
+                    publish_discovery()
+                except Exception as e:  # don't lose the readings over it
+                    print("HA discovery failed:", e)
             ok = sum(networking.mqtt_publish(t, v) for t, v in readings.items())
             print("MQTT: published %d/%d" % (ok, len(readings)))
         except Exception as e:
