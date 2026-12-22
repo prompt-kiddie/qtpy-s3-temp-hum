@@ -151,3 +151,10 @@ check the real percent drop after a few days on battery and adjust
 | `code.py` | Main program; runs top to bottom on every wake |
 | `networking.py` | Wi-Fi and MQTT helpers that read `settings.toml` |
 | `settings.toml.example` | Settings template; copy to the board as `settings.toml` |
+
+## Credits
+
+The script and this README were created with the help of
+[Claude](https://claude.com/claude-code) (Anthropic's AI assistant, via
+Claude Code), and tested on real hardware: a QT Py ESP32-S3 running
+CircuitPython 11.0.0.
